@@ -131,21 +131,28 @@ ONCOKB = 'OncoKB level'
 GERMLINE_TAG = ' (germline)'
 
 ### Hereditary Cancer Comprehensive Panel ###
-PANEL_GENE_SOURCE = 'Hereditary Cancer Comprehensive Panel (GBS-7157, 2026-07)'
+PANEL_GENE_SOURCE = 'Hereditary Cancer Comprehensive Panel (GBS-7157, 2026-12)'
 
+# 2026-12 update: 76 -> 73 genes. Added MBD4; removed EGLN1, EXT1, EXT2, RECQL.
 PANEL_GENES = frozenset([
     'AIP', 'APC', 'ATM', 'AXIN2', 'BAP1', 'BARD1', 'BMPR1A', 'BRCA1', 'BRCA2',
     'BRIP1', 'CDC73', 'CDH1', 'CDK4', 'CDKN1B', 'CDKN2A', 'CHEK2', 'CTNNA1',
-    'DICER1', 'EGFR', 'EGLN1', 'EPCAM', 'EXT1', 'EXT2', 'FH', 'FLCN',
-    'GALNT12', 'GREM1', 'HOXB13', 'KIT', 'LZTR1', 'MAX', 'MEN1', 'MET', 'MITF',
-    'MLH1', 'MLH3', 'MSH2', 'MSH3', 'MSH6', 'MUTYH', 'NBN', 'NF1', 'NF2',
+    'DICER1', 'EGFR', 'EPCAM', 'FH', 'FLCN',
+    'GALNT12', 'GREM1', 'HOXB13', 'KIT', 'LZTR1', 'MAX', 'MBD4', 'MEN1', 'MET',
+    'MITF', 'MLH1', 'MLH3', 'MSH2', 'MSH3', 'MSH6', 'MUTYH', 'NBN', 'NF1', 'NF2',
     'NTHL1', 'PALB2', 'PDGFRA', 'PMS2', 'POLD1', 'POLE', 'POT1', 'PRKAR1A',
-    'PTCH1', 'PTEN', 'RAD51C', 'RAD51D', 'RB1', 'RECQL', 'RET', 'RNF43',
+    'PTCH1', 'PTEN', 'RAD51C', 'RAD51D', 'RB1', 'RET', 'RNF43',
     'RPS20', 'SDHA', 'SDHAF2', 'SDHB', 'SDHC', 'SDHD', 'SMAD4', 'SMARCA4',
     'SMARCB1', 'SMARCE1', 'STK11', 'SUFU', 'TMEM127', 'TP53', 'TSC1', 'TSC2',
     'VHL',
 ])
-PANEL_GENE_TOTAL = 76
+PANEL_GENE_TOTAL = 73
+
+# Panel genes reported on both MANE Select and MANE Plus Clinical transcripts
+# (marked * in the panel definition). Not yet used by the filter.
+PANEL_GENES_MANE_PLUS_CLINICAL = frozenset([
+    'APC', 'CDKN2A', 'MITF', 'PTCH1', 'SMARCA4',
+])
 
 # Fail at import rather than silently under-reporting if the list is edited.
 assert len(PANEL_GENES) == PANEL_GENE_TOTAL, \
