@@ -84,8 +84,7 @@ class main(helper_base):
         else:
             self.logger.info("Writing provenance subset cache to workspace")
             self.write_provenance_subset(study, donor, provenance_path)
-
-
+        # read the file provenance report, write sample_info.json and path_info.json
         samples = self.get_sample_name_container(wrapper, assay)
         sample_info, path_info = self.read_provenance(study, donor, assay, samples)
         self.write_path_info(path_info)
@@ -96,15 +95,20 @@ class main(helper_base):
             if wrapper.my_param_is_null(key):
                 if value == None:
                     msg = "No value found for parameter '{0}' ".format(key)+\
-                        "in sample info or user config; need to add to config INI?"
-                    self.logger.error(msg)
+                        "in file provenance or user config. "+\
+                        "Check if parameter needs to be added to [provenance_helper] "+\
+                        "section of config INI file."
+                    self.logger.warning(msg)
                     raise DjerbaProvenanceError(msg)
-                else:
-                    wrapper.set_my_param(key, value)
-            elif wrapper.my_param_is_not_null(key):
+                wrapper.set_my_param(key, value)
+            else:
                 user_value = wrapper.get_my_string(key)
-                msg = "Overwriting found value '{0}' for '{1}' in sample info with user-defined value '{2}'".format(value, key, user_value)
-                self.logger.warning(msg)
+                if value == user_value:
+                    msg = 'Provenance report and user-defined values match for '+key
+                    self.logger.debug(msg)
+                else:
+                    msg = "Overwriting found value '{0}' for '{1}' in sample info with user-defined value '{2}'".format(value, key, user_value)
+                    self.logger.warning(msg)
                 sample_info[key] = user_value
  
         # Write updated sample info as JSON
@@ -150,7 +154,7 @@ class main(helper_base):
         - All values specified
         - WG tumour/normal names specified, WT name null
         """
-        samples = sample_name_container()
+        samples = sample_name_container(self.log_level, self.log_path)
         count = 0
         if config_wrapper.my_param_is_not_null(ini.SAMPLE_NAME_WG_N):
             samples.set_wg_n(config_wrapper.get_my_string(ini.SAMPLE_NAME_WG_N))
@@ -161,23 +165,8 @@ class main(helper_base):
         if config_wrapper.my_param_is_not_null(ini.SAMPLE_NAME_WT_T):
             samples.set_wt_t(config_wrapper.get_my_string(ini.SAMPLE_NAME_WT_T))
             count += 1
-        if samples.is_valid() and assay != self.TAR:
-            self.logger.debug("Sample names from INI are valid: {0}".format(samples))
-        elif assay == self.TAR:
-            if count == 3:
-                self.logger.debug("Sample names from INI for TAR assay are valid: {0}".format(samples))
-            else:
-                msg = "Invalid sample name configuration: {0}.".format(samples)
-                msg = msg + " Must manually configure all 3 sample names for TAR assay samples."
-                self.logger.error(msg)
-                raise InvalidConfigurationError(msg)
-        else:
-            msg = "Invalid sample name configuration: {0}.".format(samples)
-            msg = msg + " Must either be empty, or have at least WG tumour/normal names"
-            self.logger.error(msg)
-            raise InvalidConfigurationError(msg)
+        self.logger.debug("Found {0} user supplied sample names".format(count))
         return samples
-
 
     def read_provenance(self, study, donor, assay, samples):
         """
