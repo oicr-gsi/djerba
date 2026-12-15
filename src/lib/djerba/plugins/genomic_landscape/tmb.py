@@ -56,7 +56,7 @@ class tmb_processor(logger):
 
     def call_TMB(self, tmb_value):
         tmb_dict = {constants.ALT: constants.TMB,
-                    constants.ALT_URL: "https://www.oncokb.org/gene/Other%20Biomarkers/TMB-H",
+                    constants.ALT_URL: "https://www.oncokb.org/gene/Other%20Biomarkers/somatic/TMB-H",
                     constants.METRIC_VALUE: tmb_value
                     }
         if tmb_value >= tmb_processor.TMB_THRESHOLD:
