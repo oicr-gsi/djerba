@@ -98,7 +98,7 @@ class main(helper_base):
                         "in file provenance or user config. "+\
                         "Check if parameter needs to be added to [provenance_helper] "+\
                         "section of config INI file."
-                    self.logger.warning(msg)
+                    self.logger.error(msg)
                     raise DjerbaProvenanceError(msg)
                 wrapper.set_my_param(key, value)
             else:
@@ -107,8 +107,8 @@ class main(helper_base):
                     msg = 'Provenance report and user-defined values match for '+key
                     self.logger.debug(msg)
                 else:
-                    msg = "Overwriting found value '{0}' for '{1}' in sample info with user-defined value '{2}'".format(value, key, user_value)
-                    self.logger.warning(msg)
+                    msg = "Overwriting provenance value '{0}' with user-defined value '{1}' for key '{2}'".format(value, user_value, key)
+                    self.logger.info(msg)
                 sample_info[key] = user_value
  
         # Write updated sample info as JSON
