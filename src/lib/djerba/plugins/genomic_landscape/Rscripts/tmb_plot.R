@@ -56,7 +56,8 @@ if(biomarker=="tmb"){
 }
   
   tmb_path <- paste(work_dir, 'tmb.svg', sep='/')
-  
+  tmb_axis_max <- max(sampleTMB*1.15, tmb_threshold + 5) # some buffer around the rightmost value 
+
   svg(tmb_path, width = 8, height = 1.6, bg = "transparent")
   print(
   ggplot(tcga_tmb_data) + 
@@ -72,20 +73,23 @@ if(biomarker=="tmb"){
 
     annotate(geom="segment", x = -0.1, xend=0.1, y=tmb_threshold, yend=tmb_threshold, colour = "gray") +
     
-    annotate(geom="text", y = 5,                          x=0,color="gray30",label="TMB-L",      vjust = -4.5, size=4) +
-    annotate(geom="text", y = (tmb_threshold + max(sampleTMB, 15))/2,x=0,color="gray30",label="TMB-H",      vjust = -4.5, size=4) +
-    annotate(geom="text", y = median_tmb,                 x=0,color="black", label=cohort_label, vjust = -2,   hjust=0.25, size=4) +
-    annotate(geom="text", y = sampleTMB,                  x=0,color="red",   label="This Sample", vjust = 2.7, hjust=0.7,  size=4) +
+    annotate(geom="text", y = tmb_threshold / 2, x=0, color="gray30", label="TMB-L", vjust=-4.5, size=4) +
+    annotate(geom="text", y = (tmb_threshold + tmb_axis_max)/2, x=0, color="gray30", label="TMB-H", vjust=-4.5, size=4) +
     
-    annotate(geom="point",y = sampleTMB,                  x=0,color="red",shape=1, size=8) +
-    annotate(geom="point",y = sampleTMB,                  x=0,color="red",shape=20, size=3) +
+    annotate(geom="text", y = median_tmb, x=0,color="black", label=cohort_label, vjust = -2,   hjust=0.25, size=4) +
+    annotate(geom="text", y = sampleTMB, x=0,color="red", label="This Sample", vjust = 2.7, hjust=0.4,  size=4) +
+   
+    annotate(geom="point",y = sampleTMB, x=0,color="red",shape=1, size=8) +
+    annotate(geom="point",y = sampleTMB, x=0,color="red",shape=20, size=3) +
     
     labs(x="",y="coding mutations per Mb",color="",title="",shape="",size="") +
     scale_color_manual( values= c( "gray30", "red") ) +
     scale_shape_manual(values=c(16,1)) +
     theme_classic() +
     guides(shape="none",size="none",color="none") + 
-    scale_y_continuous( limits = c(0, max(sampleTMB, 15))) +
+    
+    scale_y_continuous(limits = c(0, tmb_axis_max),breaks = function(x) sort(unique(c(scales::breaks_pretty()(x), tmb_threshold)))) + # explicitly labels the x=13 threshold
+    
     coord_flip(clip = "off") +
     theme(
       axis.line.y = element_blank(),
