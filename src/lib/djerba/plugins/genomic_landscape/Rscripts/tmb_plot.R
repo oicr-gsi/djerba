@@ -11,7 +11,8 @@ option_list = list(
   make_option(c("-d", "--data"), type="character", default=NULL, help="Data directory path", metavar="character"),
   make_option(c("-m", "--marker"), type="character", default=NULL, help="msi", metavar="character"),
   make_option(c("-c", "--code"), type="character", default=NULL, help="TCGA code", metavar="character"),
-  make_option(c("-t", "--tmb"), type="numeric", default=NULL, help="TMB per Mb", metavar="numeric")
+  make_option(c("-t", "--tmb"), type="numeric", default=NULL, help="TMB per Mb", metavar="numeric"),
+  make_option(c("--threshold"), type="numeric", default=NULL, help="TMB-H threshold", metavar="numeric")
 )
 
 # get options
@@ -22,7 +23,7 @@ sampleTMB <- opt$tmb
 sample_tcga <- opt$code
 work_dir <- opt$work
 data_dir <- opt$data # only needed for TMB
-
+tmb_threshold <- opt$threshold
 
 if(biomarker=="tmb"){
   
@@ -69,10 +70,10 @@ if(biomarker=="tmb"){
         geom_boxplot(aes(x=0,y=tmb,color="All TCGA"),width = 0.1, outlier.shape = NA) 
     } +
 
-    annotate(geom="segment", x = -0.1, xend=0.1, y=10, yend=10, colour = "gray") +
+    annotate(geom="segment", x = -0.1, xend=0.1, y=tmb_threshold, yend=tmb_threshold, colour = "gray") +
     
     annotate(geom="text", y = 5,                          x=0,color="gray30",label="TMB-L",      vjust = -4.5, size=4) +
-    annotate(geom="text", y = (10 + max(sampleTMB, 15))/2,x=0,color="gray30",label="TMB-H",      vjust = -4.5, size=4) +
+    annotate(geom="text", y = (tmb_threshold + max(sampleTMB, 15))/2,x=0,color="gray30",label="TMB-H",      vjust = -4.5, size=4) +
     annotate(geom="text", y = median_tmb,                 x=0,color="black", label=cohort_label, vjust = -2,   hjust=0.25, size=4) +
     annotate(geom="text", y = sampleTMB,                  x=0,color="red",   label="This Sample", vjust = 2.7, hjust=0.7,  size=4) +
     
