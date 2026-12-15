@@ -2,6 +2,7 @@
 
 ## UNRELEASED
 - Added statements to disclaimer (pseudogene risk clarification; disclaimers to address CAP requirements)
+- GCGI-1829: TMB-H threshold change from 10 mut/Mb to 13 mut/Mb (corresponding to [Nov 2026 OncoKB update](https://www.oncokb.org/news#11252026)).
 
 ## v1.13.3: 2026-11-20
 - Updated `OncoTree.json` in the genomic landscape plugin to `oncotree_2025_10_03`, the latest stable version.
