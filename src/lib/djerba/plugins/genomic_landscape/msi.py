@@ -66,7 +66,7 @@ class msi_processor(logger):
     def call_MSI(self, msi_value):
         """convert MSI percentage into a Low, Inconclusive or High call"""
         msi_dict = {constants.ALT: constants.MSI,
-                    constants.ALT_URL: "https://www.oncokb.org/gene/Other%20Biomarkers/MSI-H",
+                    constants.ALT_URL: "https://www.oncokb.org/gene/Other%20Biomarkers/somatic/MSI-H",
                     constants.METRIC_VALUE: msi_value
                     }
         try:
