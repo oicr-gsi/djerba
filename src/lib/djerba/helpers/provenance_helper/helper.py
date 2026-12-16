@@ -18,13 +18,13 @@ import djerba.core.constants as core_constants
 import djerba.util.ini_fields as ini  # TODO new module for these constants?
 import djerba.util.provenance_index as index
 from djerba.helpers.base import helper_base
+from djerba.util.environment import directory_finder
 from djerba.util.provenance_reader import provenance_reader, sample_name_container, \
     InvalidConfigurationError
 
 class main(helper_base):
 
-    DEFAULT_PROVENANCE_INPUT = '/scratch2/groups/gsi/production/vidarr/'+\
-        'vidarr_files_report_latest.tsv.gz'
+    DEFAULT_FPR_FILENAME = 'vidarr_files_report_latest.tsv.gz'
     PROVENANCE_INPUT_KEY = 'provenance_input_path'
     STUDY_TITLE = 'project'
     ROOT_SAMPLE_NAME = 'donor'
@@ -84,8 +84,7 @@ class main(helper_base):
         else:
             self.logger.info("Writing provenance subset cache to workspace")
             self.write_provenance_subset(study, donor, provenance_path)
-
-
+        # read the file provenance report, write sample_info.json and path_info.json
         samples = self.get_sample_name_container(wrapper, assay)
         sample_info, path_info = self.read_provenance(study, donor, assay, samples)
         self.write_path_info(path_info)
@@ -96,15 +95,20 @@ class main(helper_base):
             if wrapper.my_param_is_null(key):
                 if value == None:
                     msg = "No value found for parameter '{0}' ".format(key)+\
-                        "in sample info or user config; need to add to config INI?"
+                        "in file provenance or user config. "+\
+                        "Check if parameter needs to be added to [provenance_helper] "+\
+                        "section of config INI file."
                     self.logger.error(msg)
                     raise DjerbaProvenanceError(msg)
-                else:
-                    wrapper.set_my_param(key, value)
-            elif wrapper.my_param_is_not_null(key):
+                wrapper.set_my_param(key, value)
+            else:
                 user_value = wrapper.get_my_string(key)
-                msg = "Overwriting found value '{0}' for '{1}' in sample info with user-defined value '{2}'".format(value, key, user_value)
-                self.logger.warning(msg)
+                if value == user_value:
+                    msg = 'Provenance report and user-defined values match for '+key
+                    self.logger.debug(msg)
+                else:
+                    msg = "Overwriting provenance value '{0}' with user-defined value '{1}' for key '{2}'".format(value, user_value, key)
+                    self.logger.info(msg)
                 sample_info[key] = user_value
  
         # Write updated sample info as JSON
@@ -150,7 +154,7 @@ class main(helper_base):
         - All values specified
         - WG tumour/normal names specified, WT name null
         """
-        samples = sample_name_container()
+        samples = sample_name_container(self.log_level, self.log_path)
         count = 0
         if config_wrapper.my_param_is_not_null(ini.SAMPLE_NAME_WG_N):
             samples.set_wg_n(config_wrapper.get_my_string(ini.SAMPLE_NAME_WG_N))
@@ -161,23 +165,8 @@ class main(helper_base):
         if config_wrapper.my_param_is_not_null(ini.SAMPLE_NAME_WT_T):
             samples.set_wt_t(config_wrapper.get_my_string(ini.SAMPLE_NAME_WT_T))
             count += 1
-        if samples.is_valid() and assay != self.TAR:
-            self.logger.debug("Sample names from INI are valid: {0}".format(samples))
-        elif assay == self.TAR:
-            if count == 3:
-                self.logger.debug("Sample names from INI for TAR assay are valid: {0}".format(samples))
-            else:
-                msg = "Invalid sample name configuration: {0}.".format(samples)
-                msg = msg + " Must manually configure all 3 sample names for TAR assay samples."
-                self.logger.error(msg)
-                raise InvalidConfigurationError(msg)
-        else:
-            msg = "Invalid sample name configuration: {0}.".format(samples)
-            msg = msg + " Must either be empty, or have at least WG tumour/normal names"
-            self.logger.error(msg)
-            raise InvalidConfigurationError(msg)
+        self.logger.debug("Found {0} user supplied sample names".format(count))
         return samples
-
 
     def read_provenance(self, study, donor, assay, samples):
         """
@@ -220,7 +209,7 @@ class main(helper_base):
             reader.WF_DELLY: reader.parse_delly_path(),
             reader.WF_GRIDSS: reader.parse_gridss_path(),
             reader.WF_HRDETECT: reader.parse_hrdetect_path(),
-            reader.WF_MAVIS: reader.parse_mavis_path(),
+            reader.WF_MAVIS3: reader.parse_mavis3_path(),
             reader.WF_MSISENSOR: reader.parse_msi_path(),
             reader.WF_MUTECT: reader.parse_mutect_path(),
             reader.WF_PURPLE: reader.parse_purple_zip_path(),
@@ -248,7 +237,9 @@ class main(helper_base):
     def specify_params(self):
         self.logger.debug("Specifying params for provenance helper")
         self.set_priority_defaults(self.PRIORITY)
-        self.set_ini_default(self.PROVENANCE_INPUT_KEY, self.DEFAULT_PROVENANCE_INPUT)
+        default_dir = directory_finder().get_fpr_dir()
+        default_input = os.path.join(default_dir, self.DEFAULT_FPR_FILENAME)
+        self.set_ini_default(self.PROVENANCE_INPUT_KEY, default_input)
         self.add_ini_discovered(self.STUDY_TITLE)
         self.add_ini_discovered(self.ROOT_SAMPLE_NAME)
         self.add_ini_discovered(self.ASSAY)

@@ -39,7 +39,7 @@ class TestSupplementaryPluginBody(PluginTester):
         params = {
             self.INI: 'PWGS.supp.ini',
             self.JSON: json_location,
-            self.MD5: 'bc01e729f1bcc66c70bcca9d171947a4'
+            self.MD5: '5b4e0f80eaa1b4cc38f73647385c34d2'
         }
         self.run_basic_test(self.test_source_dir, params, work_dir=self.work_dir)
 
@@ -48,7 +48,7 @@ class TestSupplementaryPluginBody(PluginTester):
         params = {
             self.INI: 'TAR.RESEARCH.supp.ini',
             self.JSON: json_location,
-            self.MD5: 'f3233001acbb228ae012f73e2b05a967'
+            self.MD5: 'd5d70a54e143ba9c0167c8b20c09cd5b'
         }
         self.run_basic_test(self.test_source_dir, params, work_dir=self.work_dir)
    
@@ -57,7 +57,7 @@ class TestSupplementaryPluginBody(PluginTester):
         params = {
             self.INI: 'TAR.FAIL.supp.ini',
             self.JSON: json_location,
-            self.MD5: '0e8dcd5faa162c3c8a80315c22cbbda3'
+            self.MD5: '72aef05dce1b649f0b579d982e3c8bf2'
         }
         self.run_basic_test(self.test_source_dir, params, work_dir=self.work_dir)
 
@@ -66,7 +66,7 @@ class TestSupplementaryPluginBody(PluginTester):
         params = {
             self.INI: 'WGTS.supp.ini',
             self.JSON: json_location,
-            self.MD5: '021e379516f0fbc0600d42fdbe5bc23d'
+            self.MD5: 'be1675a3dc2587ac824eacab67c13c1a'
         }
         self.run_basic_test(self.test_source_dir, params, work_dir=self.work_dir)
 
@@ -75,7 +75,7 @@ class TestSupplementaryPluginBody(PluginTester):
         params = {
             self.INI: 'WGTS.FAIL.supp.ini',
             self.JSON: json_location,
-            self.MD5: 'df872097012fbf1e03e12929bf17aef5'
+            self.MD5: '13c48a3af72b74408dd3a11eb096b99e'
         }
         self.run_basic_test(self.test_source_dir, params, work_dir=self.work_dir)
 
@@ -84,7 +84,7 @@ class TestSupplementaryPluginBody(PluginTester):
         params = {
             self.INI: 'WGTS.RESEARCH.supp.ini',
             self.JSON: json_location,
-            self.MD5: '042f66ae12a8cfa14e9dd944104dd435'
+            self.MD5: '2017f1a9d0a4dee3cd6ea9c60d8fd2bd'
         }
         self.run_basic_test(self.test_source_dir, params, work_dir=self.work_dir)
 
@@ -93,7 +93,7 @@ class TestSupplementaryPluginBody(PluginTester):
         params = {
             self.INI: 'WGTS40X.supp.ini',
             self.JSON: json_location,
-            self.MD5: 'ad378c8b617adf7f1ebf62753a0e3b6c'
+            self.MD5: 'ed8218d5fa163dd01a3c918038433a30'
         }
         self.run_basic_test(self.test_source_dir, params, work_dir=self.work_dir)
 
@@ -102,7 +102,7 @@ class TestSupplementaryPluginBody(PluginTester):
         params = {
             self.INI: 'WGTS40X.RESEARCH.supp.ini',
             self.JSON: json_location,
-            self.MD5: '626a2c74d37161d1cfec4ce3328533c7'
+            self.MD5: '74fda5ad2baef1ef0bd1a5c6f0bf8736'
         }
         self.run_basic_test(self.test_source_dir, params, work_dir=self.work_dir)
 
@@ -111,7 +111,7 @@ class TestSupplementaryPluginBody(PluginTester):
         params = {
             self.INI: 'WGTS40X.FAIL.supp.ini',
             self.JSON: json_location,
-            self.MD5: 'a0da6a24c368e1f1c63eef3755c76f4d'
+            self.MD5: '853522ac00950ef51803d9390c6e2def'
         }
         self.run_basic_test(self.test_source_dir, params, work_dir=self.work_dir)
     

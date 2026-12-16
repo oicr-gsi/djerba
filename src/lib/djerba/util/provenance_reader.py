@@ -5,6 +5,7 @@ import gzip
 import logging
 import re
 
+import djerba.util.assays as assays
 import djerba.util.provenance_index as index
 import djerba.util.ini_fields as ini
 from djerba.util.logger import logger
@@ -32,7 +33,7 @@ class provenance_reader(logger):
     WF_HRDETECT = 'hrDetect'
     WF_ICHORCNA = 'ichorcna'
     WF_IMMUNE = 'immunedeconv'
-    WF_MAVIS = 'mavis'
+    WF_MAVIS3 = 'mavis3'
     WF_MSISENSOR = 'msisensor'
     WF_MUTECT = 'mutect2_matched'
     WF_MUTECT2 = 'mutect2Consensus'
@@ -86,13 +87,8 @@ class provenance_reader(logger):
     # Includes a concept of 'sample name' (not just 'root sample name')
     # allow user to specify sample names for WG/T, WG/N, WT
     # use to disambiguate multiple samples from the same donor (eg. at different times)
-    # sanity checks on FPR results; if not OK, die with an informative error
-
-    # optionally, input a sample_name_container object
-    # if given, cross check input sample names against provenance for consistency
-    # otherwise, populate the sample names from provenance (and return to configurer for INI)
-
-    # if conflicting sample names (eg. for different tumour/normal IDs), should fail as it cannot find a unique tumour ID
+    # Checks if FPR results are consistent and complete
+    # If not OK, warn, don't die -- we can specify paths manually in downstream plugins
 
     def __init__(self, provenance_path, project, donor, assay, samples,
                  log_level=logging.WARNING, log_path=None):
@@ -106,13 +102,11 @@ class provenance_reader(logger):
         self.logger.info("Reading provenance for project '%s' and donor '%s' " % (project, donor))
         self.root_sample_name = donor
         self.assay = assay
-        if not samples.is_valid():
-            msg = "User-supplied sample names are not valid: {0}. ".format(samples)+\
-                  "Requires {0} and {1} with optional {2}".format(self.wg_n, self.wg_t, self.wt_t)
-            self.logger.error(msg)
-            raise RuntimeError(msg)
+        samples.check_supplied_names(self.assay)
         self.provenance = []
-        # find provenance rows with the required project, root sample, and (if given) sample names
+        # Find provenance rows with the required project and root sample.
+        # Rows are kept if they match *any* user-supplied sample name (tumour, normal, aux)
+        # if no user-supplied sample names, keep everything
         with gzip.open(provenance_path, 'rt') as infile:
             reader = csv.reader(infile, delimiter="\t")
             for row in reader:
@@ -123,13 +117,17 @@ class provenance_reader(logger):
                     self.provenance.append(row)
         if len(self.provenance)==0:
             # continue with empty provenance results, eg. for GSICAPBENCH testing
-            msg = "No provenance records found for project '%s' and donor '%s' " % (project, donor) +\
-                "in '%s'" % provenance_path
+            msg = "No provenance records found for project"+\
+                " '%s' and donor '%s' in '%s'. " % (project, donor, provenance_path) +\
+                "If sample names have been configured in the INI, they may be incorrect."
             self.logger.warning(msg)
             self._set_empty_provenance()
         else:
+            # we now have a list of provenance records
+            # list has been selected by project, root sample, and (optional) sample names
             self.logger.info("Found %d provenance records" % len(self.provenance))
             self._check_workflows()
+            # find each distinct pairing of (sample_name, parent_sample_attributes)
             distinct_records = set()
             for row in self.provenance:
                 columns = (
@@ -137,8 +135,9 @@ class provenance_reader(logger):
                     row[index.PARENT_SAMPLE_ATTRIBUTES]
                 )
                 distinct_records.add(columns)
-            # parse the 'parent sample attributes' value and get a list of dictionaries
+            # for each pairing, parse the parent_sample_attributes dictionary
             self.attributes = [self._parse_row_attributes(row) for row in distinct_records]
+            # set sample names
             if assay == self.TAR:
                 self._set_tar_ids(samples)
             else:
@@ -165,7 +164,7 @@ class provenance_reader(logger):
             [self.WF_RSEM],
             [self.WF_STAR, self.NIASSA_WF_STAR],
             [self.WF_STARFUSION, self.NIASSA_WF_STARFUSION],
-            [self.WF_MAVIS]
+            [self.WF_MAVIS3]
         ]
         counts = {}
         for group in [wgs_to_check, wts_to_check]:
@@ -332,8 +331,8 @@ class provenance_reader(logger):
         else:
             msg = "Unable to construct tumour/normal ID for patient ID '{0}'; ".format(patient_id)+\
                   "possible missing/incorrect sample name inputs."
-            self.logger.error(msg)
-            raise UnknownTumorNormalIDError(msg)
+            self.logger.warning(msg)
+            chosen_id = None
         return chosen_id
 
     def _parse_multiple_workflows(self, workflows, metatype, pattern, sample_name):
@@ -393,9 +392,12 @@ class provenance_reader(logger):
         self.sample_name_wt_t = None
 
     def _validate_and_set_sample_names(self, sample_inputs):
-        # find sample names in FPR and check against the inputs dictionary (if any)
-        # Firstly, check provenance has exactly one sample for WG/N, WG/T and zero or one for WT/T
+        # sample names are used in the parse_${WORKFLOW}_path methods of provenance_reader
+        # check that sample names derived from FPR are consistent and complete
+        # FPR results have been pre-filtered by sample names from the INI (if any)
+        # If not OK, warn, don't die -- we can specify paths manually in downstream plugins
         fpr_samples = sample_name_container()
+        name_conflict = False
         for row in self.attributes:
             try:
                 name = row.get(self.SAMPLE_NAME_KEY)
@@ -408,36 +410,27 @@ class provenance_reader(logger):
                 elif row.get(self.GEO_LIBRARY_SOURCE_TEMPLATE_TYPE)=='SW':
                     msg = "Sample {0} is ".format(name)+\
                           "shallow whole genome, will not be processed"
-                    self.logger.info(msg)
+                    self.logger.debug(msg)
                 else:
                     msg = "Unknown sample type from row attributes: {0}".format(row)+\
                           "; file will not be processed"
                     self.logger.warning(msg)
             except SampleNameOverwriteError as err:
-                msg = "Inconsistent sample names found in file provenance: {0}".format(err)
-                self.logger.error(msg)
-                raise RuntimeError(msg) from err
-        if not fpr_samples.has_wg_names():
-            msg = "Samples found in file provenance are not sufficient to proceed; requires "+\
-                  "WG_N, WG_T, and optionally WT_T; found {0}. ".format(fpr_samples)
-            if sample_inputs.is_empty():
-                msg += "No restrictions on sample names specified in user input."
-            else:
-                msg += "Permitted sample names from user input: {0}".format(sample_inputs)
-            self.logger.error(msg)
-            raise InsufficientSampleNamesError(msg)
-        self.logger.info("Consistency check for sample names in file provenance: OK")
-        # Secondly, check against the input dictionary (if any)
-        if sample_inputs.is_empty():
-            self.logger.info("No user-supplied sample names; omitting check")
-        elif sample_inputs.is_equal(fpr_samples):
-            self.logger.info("Consistency check between supplied and inferred sample names: OK")
-        else:
-            msg = "Conflicting sample names: {0} from file provenance, ".format(fpr_samples)+\
-                  "{0} from user input. ".format(sample_inputs)+\
-                  "If INI config has user-supplied sample names, check they are correct."
+                msg = "Conflicting sample names in file provenance: {0}".format(err)
+                self.logger.warning(msg)
+                name_conflict = True
+        if name_conflict:
+            msg = "SAMPLE NAME CONFLICT: Inconsistent sample name values found "+\
+                "in file provenance. Some provenance outputs will receive null values, "+\
+                "and downstream plugins may fail. To resolve the conflict, configure "+\
+                "sample names in the [provenance_helper] INI section."
             self.logger.warning(msg)
-        # Finally, set relevant instance variables
+        if (self.assay==assays.WGS and not fpr_samples.has_wgs_names()) or \
+           (self.assay==assays.WGTS and not fpr_samples.has_wgts_names()):
+            msg = "Incomplete sample names found in file provenance "+\
+                "for assay {0}: {1}".format(self.assay, fpr_samples)
+            self.logger.warning(msg)
+        # Now set relevant instance variables
         self.sample_name_wg_n = fpr_samples.get(self.wg_n)
         self.sample_name_wg_t = fpr_samples.get(self.wg_t)
         # WT sample name is optional for WG-only reports, but must be non-null
@@ -459,7 +452,7 @@ class provenance_reader(logger):
 
     def get_sample_names(self):
         """
-        Get the validated sample names, for configuration updates
+        Get the sample names dictionary, for configuration updates
         """
         names = {
             ini.SAMPLE_NAME_WG_N: self.sample_name_wg_n,
@@ -475,141 +468,141 @@ class provenance_reader(logger):
     def parse_arriba_path(self):
         workflow = self.WF_ARRIBA
         mt = self.MT_OCTET_STREAM
-        suffix = '\.fusions\.tsv$'
+        suffix = r'\.fusions\.tsv$'
         return self._parse_file_path(workflow, mt, suffix, self.sample_name_wt_t)
 
     def parse_delly_path(self):
         workflows = [self.WF_DELLY, self.WF_DELLY_20231113, self.NIASSA_WF_DELLY]
         mt = self.MT_VCF_GZ
-        suffix = '\.somatic_filtered\.delly\.merged\.vcf\.gz$'
+        suffix = r'\.somatic_filtered\.delly\.merged\.vcf\.gz$'
         return self._parse_multiple_workflows(workflows, mt, suffix, self.sample_name_wg_t)
 
     def parse_gep_path(self):
         workflow = self.WF_RSEM
         mt = self.MT_OCTET_STREAM
-        suffix = '\.genes\.results$'
+        suffix = r'\.genes\.results$'
         return self._parse_file_path(workflow, mt, suffix, self.sample_name_wt_t)
 
     def parse_gridss_path(self):
         workflows = [self.WF_GRIDSS]
         mt = self.MT_TXT_VCF
-        suffix = '\.allocated\.vcf$'
+        suffix = r'\.allocated\.vcf$'
         return self._parse_multiple_workflows(workflows, mt, suffix, self.sample_name_wg_t)
 
     def parse_hrdetect_path(self):
         workflows = [self.WF_HRDETECT]
         mt = self.MT_JSON_TEXT
-        suffix = '\.signatures\.json$'
+        suffix = r'\.signatures\.json$'
         return self._parse_multiple_workflows(workflows, mt, suffix, self.sample_name_wg_t)
 
     def parse_immune_path(self):
         workflow = self.WF_IMMUNE
         mt = self.MT_OCTET_STREAM
-        suffix = 'immunedeconv_CIBERSORT-Percentiles\.csv$'
+        suffix = r'immunedeconv_CIBERSORT-Percentiles\.csv$'
         return self._parse_file_path(workflow, mt, suffix, self.sample_name_wt_t)
 
     def parse_maf_path(self):
         workflows = [self.WF_VEP, self.WF_VEP_20231113, self.NIASSA_WF_VEP]
         mt = self.MT_TXT_GZ
-        suffix = '\.mutect2\.filtered\.maf\.gz$'
+        suffix = r'\.mutect2\.filtered\.maf\.gz$'
         return self._parse_multiple_workflows(workflows, mt, suffix, self.sample_name_wg_t)
 
-    def parse_mavis_path(self):
-        workflow = self.WF_MAVIS
+    def parse_mavis3_path(self):
+        workflow = self.WF_MAVIS3
         mt = self.MT_OCTET_STREAM
-        suffix = 'mavis_summary\.tab$'
+        suffix = r'mavis_summary\.tab$'
         return self._parse_file_path(workflow, mt, suffix, self.sample_name_wt_t)
 
     def parse_sequenza_path(self):
         workflows = [self.WF_SEQUENZA, self.NIASSA_WF_SEQUENZA]
         mt = self.MT_ZIP
-        suffix = '_results(\.sequenza)?\.zip$'
+        suffix = r'_results(\.sequenza)?\.zip$'
         return self._parse_multiple_workflows(workflows, mt, suffix, self.sample_name_wg_t)
 
     def parse_msi_path(self):
         workflows = [self.WF_MSISENSOR]
         mt = self.MT_OCTET_STREAM
-        suffix = 'recalibrated\.msi\.booted$'
+        suffix = r'recalibrated\.msi\.booted$'
         return self._parse_multiple_workflows(workflows, mt, suffix, self.sample_name_wg_t)
 
     def parse_mutect_path(self):
         workflows = [self.WF_MUTECT]
         mt = self.MT_VCF_GZ
-        suffix = '\.mutect2\.filtered\.vcf\.gz$'
+        suffix = r'\.mutect2\.filtered\.vcf\.gz$'
         return self._parse_multiple_workflows(workflows, mt, suffix, self.sample_name_wg_t)
 
     def parse_purple_zip_path(self):
         workflow = self.WF_PURPLE
         mt = self.MT_ZIP
-        suffix = 'purple\.zip$'
+        suffix = r'purple\.zip$'
         return self._parse_file_path(workflow, mt, suffix, self.sample_name_wg_t)
 
     def parse_starfusion_predictions_path(self):
         workflows = [self.WF_STARFUSION, self.NIASSA_WF_STARFUSION]
         mt = self.MT_OCTET_STREAM
-        suffix = 'star-fusion\.fusion_predictions\.tsv$'
+        suffix = r'star-fusion\.fusion_predictions\.tsv$'
         return self._parse_multiple_workflows(workflows, mt, suffix, self.sample_name_wt_t)
 
     def parse_tar_ichorcna_json_path(self):
         workflow = self.WF_ICHORCNA
         mt = self.MT_JSON_TEXT
-        suffix = '\_metrics.json$'
+        suffix = r'\_metrics.json$'
         return self._parse_file_path(workflow, mt, suffix, self.sample_name_wt_t)
 
     def parse_tar_ichorcna_plots_path(self):
         workflow = self.WF_ICHORCNA
         mt = self.MT_PDF
-        suffix = '\_genomeWide_all_sols\.pdf$'
+        suffix = r'\_genomeWide_all_sols\.pdf$'
         return self._parse_file_path(workflow, mt, suffix, self.sample_name_wt_t)
 
     def parse_tar_ichorcna_seg_path(self):
         workflow = self.WF_ICHORCNA
         mt = self.MT_PLAIN_TEXT
-        suffix = '\.seg\.txt$'
+        suffix = r'\.seg\.txt$'
         return self._parse_file_path(workflow, mt, suffix, self.sample_name_wt_t)
 
     def parse_tar_maf_tumour_filtered_path(self):
         workflow = self.WF_MUTECT2
         mt = self.MT_TXT_GZ
-        suffix = '{}\_filtered_maf\.gz$'.format(self.tumour_id)
+        suffix = r'{}\_filtered_maf\.gz$'.format(self.tumour_id)
         return self._parse_file_path(workflow, mt, suffix, self.sample_name_wg_t)
 
     def parse_virus_path(self):
         workflow = self.WF_VIRUS
         mt = self.MT_OCTET_STREAM
-        suffix = 'virusbreakend\.vcf\.summary\.tsv$'
+        suffix = r'virusbreakend\.vcf\.summary\.tsv$'
         return self._parse_file_path(workflow, mt, suffix, self.sample_name_wg_t)
 
     def parse_wg_bam_path(self):
         workflows = [self.WF_BMPP, self.WF_BMPP_20231113, self.NIASSA_WF_BMPP]
         mt = self.MT_BAM
-        suffix = '\.filter\.deduped\.realigned\.recalibrated\.bam$'
+        suffix = r'\.filter\.deduped\.realigned\.recalibrated\.bam$'
         return self._parse_multiple_workflows(workflows, mt, suffix, self.sample_name_wg_t)
 
     def parse_wg_bam_ref_path(self):
         # find the reference (normal) BAM
         workflows = [self.WF_BMPP, self.WF_BMPP_20231113, self.NIASSA_WF_BMPP]
         mt = self.MT_BAM
-        suffix = '\.filter\.deduped\.realigned\.recalibrated\.bam$'
+        suffix = r'\.filter\.deduped\.realigned\.recalibrated\.bam$'
         return self._parse_multiple_workflows(workflows, mt, suffix, self.sample_name_wg_n)
 
     def parse_wg_index_path(self):
         workflows = [self.WF_BMPP, self.WF_BMPP_20231113, self.NIASSA_WF_BMPP]
         mt = self.MT_BAM_INDEX
-        suffix = '\.filter\.deduped\.realigned\.recalibrated\.bai$'
+        suffix = r'\.filter\.deduped\.realigned\.recalibrated\.bai$'
         return self._parse_multiple_workflows(workflows, mt, suffix, self.sample_name_wg_t)
 
     def parse_wg_index_ref_path(self):
         # find the reference (normal) BAM index
         workflows = [self.WF_BMPP, self.WF_BMPP_20231113, self.NIASSA_WF_BMPP]
         mt = self.MT_BAM_INDEX
-        suffix = '\.filter\.deduped\.realigned\.recalibrated\.bai$'
+        suffix = r'\.filter\.deduped\.realigned\.recalibrated\.bai$'
         return self._parse_multiple_workflows(workflows, mt, suffix, self.sample_name_wg_n)
 
     def parse_hla_path(self):
         workflow = self.WF_HLA
         mt = self.MT_OCTET_STREAM
-        suffix = 't1k_hla_genotype\.tsv$'
+        suffix = r't1k_hla_genotype\.tsv$'
         return self._parse_file_path(workflow, mt, suffix, self.sample_name_wg_n)
 
     ### WT assay produces only 1 bam file; no need to consider tumour vs. reference
@@ -618,23 +611,24 @@ class provenance_reader(logger):
         # matches *Aligned.sortedByCoord.out.bam if *not* preceded by an index of the form ACGTACGT
         workflows = [self.WF_STAR, self.NIASSA_WF_STAR]
         mt = self.MT_BAM
-        suffix = '('+self.root_sample_name+'.+)((?<![ACGT]{8})\.Aligned)\.sortedByCoord\.out\.bam$'
+        suffix = r'('+self.root_sample_name+r'.+)((?<![ACGT]{8})\.Aligned)\.sortedByCoord\.out\.bam$'
         return self._parse_multiple_workflows(workflows, mt, suffix, self.sample_name_wt_t)
 
     def parse_wt_index_path(self):
         # matches *Aligned.sortedByCoord.out.bam if *not* preceded by an index of the form ACGTACGT
         workflows = [self.WF_STAR, self.NIASSA_WF_STAR]
         mt = self.MT_BAM_INDEX
-        suffix = '('+self.root_sample_name+'.+)((?<![ACGT]{8})\.Aligned)\.sortedByCoord\.out\.bai$'
+        suffix = r'('+self.root_sample_name+r'.+)((?<![ACGT]{8})\.Aligned)\.sortedByCoord\.out\.bai$'
         return self._parse_multiple_workflows(workflows, mt, suffix, self.sample_name_wt_t)
 
-class sample_name_container:
+class sample_name_container(logger):
     """
     Wrapper for a dictionary of sample names
     Contains extra validation and convenience methods
     """
 
-    def __init__(self):
+    def __init__(self, log_level=logging.WARNING, log_path=None):
+        self.logger = self.get_logger(log_level, __name__, log_path)
         self.samples = {
             ini.SAMPLE_NAME_WG_N: None,
             ini.SAMPLE_NAME_WG_T: None,
@@ -661,26 +655,30 @@ class sample_name_container:
     def is_empty(self):
         return all([x==None for x in self.samples.values()])
 
-    def has_wg_names(self):
+    def has_wgs_names(self):
         # a ready container has WG tumour and normal sample names; WT sample name is optional
-        return self.samples[ini.SAMPLE_NAME_WG_N]!=None and self.samples[ini.SAMPLE_NAME_WG_T]!=None
+        return self.samples[ini.SAMPLE_NAME_WG_N]!=None and \
+            self.samples[ini.SAMPLE_NAME_WG_T]!=None
 
-    def is_valid(self):
-        # is the container in a valid state?
-        return self.is_empty() or self.has_wg_names()
+    def has_wgts_names(self):
+        return self.has_wgs_names() and self.samples[ini.SAMPLE_NAME_WT_T]!=None
+
+    def check_supplied_names(self, assay):
+        """
+        OK if all names are empty, or all names for assay are specified; warn otherwise
+        """
+        template = "Partial sample names for assay {0}: {1}"
+        if self.is_empty():
+            self.logger.debug("Supplied sample name set is empty, continuing.")
+        elif (assay==assays.WGS and not self.has_wgs_names()) or \
+             assay==assays.WGTS and not self.has_wgts_names():
+            self.logger.warning(template.format(assay, self.samples))
+            msg = "Names supplied to provenance_reader are incomplete; "+\
+                "may need to manually set tumour/normal IDs and/or downstream input paths"
+            self.logger.warning(msg)
 
     def name_ok(self, name):
         return self.is_empty() or name in self.samples.values()
-
-    def set_and_validate(self, wg_n, wg_t, wt_t):
-        self.set_wg_n(wg_n)
-        self.set_wg_t(wg_t)
-        self.set_wt_t(wt_t)
-        if not self.is_valid():
-            msg = "Failed to configure container for sample names; "+\
-                  "requires WG/N, WG/T, and optionally WT/T; "+\
-                  "found {0}".format(self.samples)
-            raise InvalidConfigurationError(msg)
 
     def set_wg_n(self, value):
         self._set_value(ini.SAMPLE_NAME_WG_N, value)
@@ -704,7 +702,4 @@ class SampleNameConflictError(Exception):
     pass
 
 class SampleNameOverwriteError(Exception):
-    pass
-
-class UnknownTumorNormalIDError(Exception):
     pass
