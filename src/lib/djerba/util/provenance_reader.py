@@ -425,7 +425,7 @@ class provenance_reader(logger):
                 "and downstream plugins may fail. To resolve the conflict, configure "+\
                 "sample names in the [provenance_helper] INI section."
             self.logger.warning(msg)
-        if (self.assay==assays.WGS and not fpr_samples.has_wg_names()) or \
+        if (self.assay==assays.WGS and not fpr_samples.has_wgs_names()) or \
            (self.assay==assays.WGTS and not fpr_samples.has_wgts_names()):
             msg = "Incomplete sample names found in file provenance "+\
                 "for assay {0}: {1}".format(self.assay, fpr_samples)
