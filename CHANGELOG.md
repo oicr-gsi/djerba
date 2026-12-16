@@ -6,6 +6,7 @@
 - GCGI-1330: Get rid of regex deprecation warnings in provenance reader
 - GCGI-1794: Update logging and error checking in provenance reader; fixes bug in processing user supplied sample names
 - GCGI-1831: Change scratch2 to scratch3 in test config file
+- GCGI-1754: Fix Purple CNV gene.tsv parsing for newer version outputs with extra trailing columns.
 
 ## v1.13.3: 2026-11-20
 - Updated `OncoTree.json` in the genomic landscape plugin to `oncotree_2025_10_03`, the latest stable version.
@@ -34,6 +35,7 @@
 - GCGI-1662: Update `setup.py` to require Python version >= 3.13.0
 - GCGI-1753: Updated Djerba expression processing to use TPM based values instead of FPKM.
 - GCGI-1748: Make gene ID warnings less verbose
+
 
 ## v1.12.0: 2026-07-06
 - GCGI-1709: Update title of research report and add watermark to the pdf.
