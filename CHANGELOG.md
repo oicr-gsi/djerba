@@ -1,6 +1,6 @@
 # CHANGELOG
 
-## UNRELEASED
+## v1.13.4: 2026-12-17
 - Added statements to disclaimer (pseudogene risk clarification; disclaimers to address CAP requirements)
 - GCGI-1829: TMB-H threshold change from 10 mut/Mb to 13 mut/Mb (corresponding to [Nov 2026 OncoKB update](https://www.oncokb.org/news#11252026)).
 - GCGI-1330: Get rid of regex deprecation warnings in provenance reader
