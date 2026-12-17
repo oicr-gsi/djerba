@@ -66,7 +66,7 @@ class TestSupplementaryPluginBody(PluginTester):
         params = {
             self.INI: 'WGTS.supp.ini',
             self.JSON: json_location,
-            self.MD5: 'be1675a3dc2587ac824eacab67c13c1a'
+            self.MD5: '59461c4668096b8a8f9ab361a683a07f'
         }
         self.run_basic_test(self.test_source_dir, params, work_dir=self.work_dir)
 
@@ -75,7 +75,7 @@ class TestSupplementaryPluginBody(PluginTester):
         params = {
             self.INI: 'WGTS.FAIL.supp.ini',
             self.JSON: json_location,
-            self.MD5: '13c48a3af72b74408dd3a11eb096b99e'
+            self.MD5: 'c5e5caef3cbafb9657af594214c4dd10'
         }
         self.run_basic_test(self.test_source_dir, params, work_dir=self.work_dir)
 
@@ -84,7 +84,7 @@ class TestSupplementaryPluginBody(PluginTester):
         params = {
             self.INI: 'WGTS.RESEARCH.supp.ini',
             self.JSON: json_location,
-            self.MD5: '2017f1a9d0a4dee3cd6ea9c60d8fd2bd'
+            self.MD5: '9dd71df93513f082b364ff1d8b3b363a'
         }
         self.run_basic_test(self.test_source_dir, params, work_dir=self.work_dir)
 
@@ -93,7 +93,7 @@ class TestSupplementaryPluginBody(PluginTester):
         params = {
             self.INI: 'WGTS40X.supp.ini',
             self.JSON: json_location,
-            self.MD5: 'ed8218d5fa163dd01a3c918038433a30'
+            self.MD5: '8531864f62f37459e84325fb828003cc'
         }
         self.run_basic_test(self.test_source_dir, params, work_dir=self.work_dir)
 
@@ -102,7 +102,7 @@ class TestSupplementaryPluginBody(PluginTester):
         params = {
             self.INI: 'WGTS40X.RESEARCH.supp.ini',
             self.JSON: json_location,
-            self.MD5: '74fda5ad2baef1ef0bd1a5c6f0bf8736'
+            self.MD5: '555d57ca9a6db9ec38eba473ae7a67f8'
         }
         self.run_basic_test(self.test_source_dir, params, work_dir=self.work_dir)
 
@@ -111,7 +111,7 @@ class TestSupplementaryPluginBody(PluginTester):
         params = {
             self.INI: 'WGTS40X.FAIL.supp.ini',
             self.JSON: json_location,
-            self.MD5: '853522ac00950ef51803d9390c6e2def'
+            self.MD5: 'c0c09bc76116fa54d9aa3a473cf51113'
         }
         self.run_basic_test(self.test_source_dir, params, work_dir=self.work_dir)
     
