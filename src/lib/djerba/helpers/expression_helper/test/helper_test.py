@@ -2,6 +2,7 @@
 
 """Test of the provenance helper"""
 
+import json
 import logging
 import os
 import unittest
@@ -31,9 +32,8 @@ class TestExpressionHelper(TestBase):
         data_dir = finder.get_data_dir()
         test_dir = os.path.join(finder.get_test_dir(), 'helpers', 'expression')
         sample_info = os.path.join(test_dir, 'sample_info.json')
-        fpr = os.path.join(test_dir, 'provenance_subset.tsv.gz')
         copy(sample_info, work_dir)
-        copy(fpr, work_dir)
+        self.write_path_info(test_dir, work_dir)
         ws = workspace(work_dir)
         helper_main = loader.load(self.HELPER_NAME, ws)
         config = helper_main.configure(cp)
@@ -44,9 +44,6 @@ class TestExpressionHelper(TestBase):
         self.assertTrue(os.path.exists(configured_tcga_enscon))
         tcga_code = config.get(self.HELPER_NAME, helper_main.TCGA_CODE_KEY)
         self.assertEqual(tcga_code, 'PAAD')
-        # path was derived from file provenance subset, should not change
-        rsem = config.get(self.HELPER_NAME, helper_main.RSEM_GENES_RESULTS_KEY)
-        self.assertEqual(self.getMD5_of_string(rsem), '6adf97f83acf6453d4a6a4b1070f3754')
         # check the reference path
         found = config.get(self.HELPER_NAME, helper_main.GEP_REFERENCE_KEY)
         expected = '/.mounts/labs/CGI/gsi/tools/djerba/gep_reference_tpm.txt.gz'
@@ -67,7 +64,7 @@ class TestExpressionHelper(TestBase):
         cp.set(self.HELPER_NAME, helper_main.ENSCON_KEY, enscon)
         tcga_enscon = os.path.join(plugin_dir, helper_main.TCGA_ENSCON_DEFAULT)
         cp.set(self.HELPER_NAME, helper_main.TCGA_ENSCON_KEY, tcga_enscon)
-        rsem = os.path.join(test_data_dir, 'PANX_1547_Lv_M_WT_100-PM-061_LCM6.genes.results')
+        rsem = os.path.join(test_data_dir, 'PLACEHOLDER.genes.results')
         cp.set(self.HELPER_NAME, helper_main.RSEM_GENES_RESULTS_KEY, rsem)
         ref = os.path.join(test_data_dir, helper_main.GEP_REFERENCE_DEFAULT)
         cp.set(self.HELPER_NAME, helper_main.GEP_REFERENCE_KEY, ref)
@@ -105,7 +102,7 @@ class TestExpressionHelper(TestBase):
         cp.set(self.HELPER_NAME, helper_main.ENSCON_KEY, enscon)
         tcga_enscon = os.path.join(plugin_dir, helper_main.TCGA_ENSCON_DEFAULT)
         cp.set(self.HELPER_NAME, helper_main.TCGA_ENSCON_KEY, tcga_enscon)
-        rsem = os.path.join(test_data_dir, 'PANX_1547_Lv_M_WT_100-PM-061_LCM6.genes.results')
+        rsem = os.path.join(test_data_dir, 'PLACEHOLDER.genes.results')
         cp.set(self.HELPER_NAME, helper_main.RSEM_GENES_RESULTS_KEY, rsem)
         ref = os.path.join(test_data_dir, helper_main.GEP_REFERENCE_DEFAULT)
         cp.set(self.HELPER_NAME, helper_main.GEP_REFERENCE_KEY, ref)
@@ -127,7 +124,13 @@ class TestExpressionHelper(TestBase):
             self.assertTrue(os.path.exists(out_path))
             self.assertEqual(self.getMD5(out_path), expected[name])
 
-
+    def write_path_info(self, test_dir, work_dir):
+        rsem = os.path.join(test_dir, 'PLACEHOLDER.genes.results')
+        path_info = {
+            'rsem': rsem
+        }
+        with open(os.path.join(work_dir, 'path_info.json'), 'w') as out_file:
+            print(json.dumps(path_info), file=out_file)
 
 
 

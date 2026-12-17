@@ -40,7 +40,7 @@ class TestPurplePlugin(PluginTester):
         params = {
             self.INI: self.WGTS_INI_NAME,
             self.JSON: json_location,
-            self.MD5: 'b948df629fc5e9a5ed8673b624c30ca8'
+            self.MD5: 'c1ecc5f744ae5ee22be496b4fc8020f1'
         }
         self.run_basic_test(input_dir, params)
 

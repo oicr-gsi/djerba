@@ -90,6 +90,7 @@ class main(plugin_base):
         data = self.get_starting_plugin_data(wrapper, self.PLUGIN_VERSION)
         tumour_id = wrapper.get_my_string(glc.TUMOUR_ID)
         tcga_code = wrapper.get_my_string(glc.TCGA_CODE).lower()  # always lowercase
+        oncotree_code = wrapper.get_my_string(self.INPUT_PARAMS_ONCOTREE_CODE).upper() #always uppercase
         # Get directories
         plugin_data_dir = os.path.join(os.path.dirname(os.path.realpath(__file__)), 'data')
         work_dir = self.workspace.get_work_dir()
@@ -129,7 +130,7 @@ class main(plugin_base):
         )
         # Annotate genomic biomarkers for therapy info/merge inputs
         annotated_maf = self.annotate_oncokb(work_dir, wrapper)
-        merge_inputs = self.get_oncokb_merge_inputs(annotated_maf, msi_ok)
+        merge_inputs = self.get_oncokb_merge_inputs(annotated_maf, msi_ok, oncotree_code)
         hrd_annotation = hrd.annotate_NCCN(
             results[glc.BIOMARKERS][glc.HRD]['Genomic biomarker alteration'],
             wrapper.get_my_string(oncokb_constants.ONCOTREE_CODE),
@@ -191,7 +192,7 @@ class main(plugin_base):
         self.logger.debug("MSI reportable: {0}".format(msi_ok))
         return (hrd_ok, msi_ok, cant_report_hrd_reason)
 
-    def get_oncokb_merge_inputs(self, annotated_maf_path, msi_ok):
+    def get_oncokb_merge_inputs(self, annotated_maf_path, msi_ok, oncotree_code):
         """
         Read therapy information for merge inputs
         This is derived from the annotated biomarkers file.
@@ -217,7 +218,7 @@ class main(plugin_base):
                         level=level,
                         gene=gene,
                         alteration=alteration,
-                        alteration_url=self.get_alt_url(row_input['ALTERATION']),
+                        alteration_url=self.get_alt_url(row_input['ALTERATION'], oncotree_code),
                         treatments=therapies[level]
                     )
                     treatments.append(treatment_entry)
@@ -232,12 +233,12 @@ class main(plugin_base):
             print(maf_header, file=genomic_biomarkers_file)
         return genomic_biomarkers_path
 
-    def get_alt_url(self, alteration):
-        core_biomarker_url = "https://www.oncokb.org/gene/Other%20Biomarkers"
+    def get_alt_url(self, alteration, oncotree_code):
+        core_biomarker_url = "https://www.oncokb.org/gene/Other%20Biomarkers/somatic"
         if alteration == "TMB-H":
-            alt_url = '/'.join([core_biomarker_url, "TMB-H/"])
+            alt_url = '/'.join([core_biomarker_url, "TMB-H", oncotree_code])
         elif alteration == "MSI-H":
-            alt_url = '/'.join([core_biomarker_url, "Microsatellite%20Instability-High/"])
+            alt_url = '/'.join([core_biomarker_url, "Microsatellite%20Instability-High", oncotree_code])
         else:
             msg = "Unknown alteration '{0}', cannot generate URL".format(alteration)
             self.logger.error(msg)

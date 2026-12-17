@@ -10,7 +10,6 @@ import djerba.core.constants as core_constants
 from djerba.helpers.provenance_helper.helper import main as fpr_helper
 from djerba.helpers.base import helper_base
 from djerba.util.environment import directory_finder
-from djerba.util.provenance_reader import provenance_reader, sample_name_container
 from djerba.util.subprocess_runner import subprocess_runner
 
 class main(helper_base):
@@ -71,16 +70,12 @@ class main(helper_base):
             helper_dir = os.path.dirname(os.path.realpath(__file__))
             ref_path = os.path.join(helper_dir, self.TCGA_ENSCON_DEFAULT)
             wrapper.set_my_param(self.TCGA_ENSCON_KEY, ref_path)
-        # set up and run the provenance reader
-        samples = sample_name_container()
-        samples.set_and_validate(sample_wg_n, sample_wg_t, sample_wt_t)
-        fpr_path = self.workspace.abs_path(fpr_helper.PROVENANCE_OUTPUT)
-        assay = self.WGTS
-        reader = provenance_reader(fpr_path, project, donor, assay, samples,
-                                   log_level=self.log_level, log_path=self.log_path)
-        if wrapper.my_param_is_null(self.RSEM_GENES_RESULTS_KEY):
-            rsem_genes_results = reader.parse_gep_path()
-            wrapper.set_my_param(self.RSEM_GENES_RESULTS_KEY, rsem_genes_results)
+        wrapper = self.update_wrapper_if_null(
+            wrapper,
+            core_constants.DEFAULT_PATH_INFO,
+            self.RSEM_GENES_RESULTS_KEY,
+            'rsem'
+        )
         return wrapper.get_config()
 
     def extract(self, config):

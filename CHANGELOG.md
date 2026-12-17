@@ -1,5 +1,13 @@
 # CHANGELOG
 
+## v1.13.4: 2026-12-17
+- Added statements to disclaimer (pseudogene risk clarification; disclaimers to address CAP requirements)
+- GCGI-1829: TMB-H threshold change from 10 mut/Mb to 13 mut/Mb (corresponding to [Nov 2026 OncoKB update](https://www.oncokb.org/news#11252026)).
+- GCGI-1330: Get rid of regex deprecation warnings in provenance reader
+- GCGI-1794: Update logging and error checking in provenance reader; fixes bug in processing user supplied sample names
+- GCGI-1831: Change scratch2 to scratch3 in test config file
+- GCGI-1754: Fix Purple CNV gene.tsv parsing for newer version outputs with extra trailing columns.
+
 ## v1.13.3: 2026-11-20
 - Updated `OncoTree.json` in the genomic landscape plugin to `oncotree_2025_10_03`, the latest stable version.
 - GCGI-1807: New environment variables for file provenance report and GSI-QC-ETL locations are `DJERBA_FPR_DIR` and `DJERBA_GSIQCETL_DIR` respectively
@@ -27,6 +35,7 @@
 - GCGI-1662: Update `setup.py` to require Python version >= 3.13.0
 - GCGI-1753: Updated Djerba expression processing to use TPM based values instead of FPKM.
 - GCGI-1748: Make gene ID warnings less verbose
+
 
 ## v1.12.0: 2026-07-06
 - GCGI-1709: Update title of research report and add watermark to the pdf.

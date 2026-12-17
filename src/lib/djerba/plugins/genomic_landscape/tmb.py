@@ -10,6 +10,8 @@ from statsmodels.distributions.empirical_distribution import ECDF
 
 class tmb_processor(logger):
 
+    TMB_THRESHOLD = 13
+
     def __init__(self, log_level, log_path):
         self.log_level = log_level
         self.log_path = log_path
@@ -54,17 +56,17 @@ class tmb_processor(logger):
 
     def call_TMB(self, tmb_value):
         tmb_dict = {constants.ALT: constants.TMB,
-                    constants.ALT_URL: "https://www.oncokb.org/gene/Other%20Biomarkers/TMB-H",
+                    constants.ALT_URL: "https://www.oncokb.org/gene/Other%20Biomarkers/somatic/TMB-H",
                     constants.METRIC_VALUE: tmb_value
                     }
-        if tmb_value >= 10:
+        if tmb_value >= tmb_processor.TMB_THRESHOLD:
             tmb_dict[constants.METRIC_ACTIONABLE] = True
             tmb_dict[constants.METRIC_ALTERATION] = "TMB-H"
-            tmb_dict[constants.METRIC_TEXT] = "Tumour Mutational Burden High (TMB-H, &#8805 10 coding mutations / Mb)"
-        elif tmb_value < 10:
+            tmb_dict[constants.METRIC_TEXT] = f"Tumour Mutational Burden High (TMB-H, &#8805 {tmb_processor.TMB_THRESHOLD} coding mutations / Mb)"
+        elif tmb_value < tmb_processor.TMB_THRESHOLD:
             tmb_dict[constants.METRIC_ACTIONABLE] = False
             tmb_dict[constants.METRIC_ALTERATION] = "TMB-L"
-            tmb_dict[constants.METRIC_TEXT] = "Tumour Mutational Burden Low (TMB-L, < 10 coding mutations / Mb)"
+            tmb_dict[constants.METRIC_TEXT] = f"Tumour Mutational Burden Low (TMB-L, < {tmb_processor.TMB_THRESHOLD} coding mutations / Mb)"
         else:
             msg = "TMB value from landscape info is not a number"
             self.logger.error(msg)
@@ -170,7 +172,8 @@ class tmb_processor(logger):
             '-d', os.path.realpath(os.path.join(os.path.dirname(__file__), 'data')),
             '-c', tcga_code,
             '-m', marker,
-            '-t', str(tmb)
+            '-t', str(tmb),
+            '--threshold', str(tmb_processor.TMB_THRESHOLD)
         ]
         subprocess_runner(self.log_level, self.log_path).run(args)
         self.logger.info("Wrote tmb plot to {0}".format(out_path))
