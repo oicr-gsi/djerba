@@ -10,6 +10,7 @@ from configparser import ConfigParser
 from shutil import copy
 from djerba.core.loaders import helper_loader
 from djerba.core.workspace import workspace
+from djerba.helpers.base import DjerbaHelperError
 from djerba.util.environment import directory_finder
 from djerba.util.testing.tools import TestBase
 import djerba.core.constants as cc
@@ -26,16 +27,20 @@ class TestExpressionHelper(TestBase):
         cp.set(self.CORE, 'donor', 'PANX_1500')
         cp.add_section(self.HELPER_NAME)
         cp.set(self.HELPER_NAME, 'tcga_code', 'PAAD')
-        loader = helper_loader(logging.ERROR)
         work_dir = self.tmp_dir
         finder = directory_finder()
         data_dir = finder.get_data_dir()
         test_dir = os.path.join(finder.get_test_dir(), 'helpers', 'expression')
-        sample_info = os.path.join(test_dir, 'sample_info.json')
-        copy(sample_info, work_dir)
         self.write_path_info(test_dir, work_dir)
         ws = workspace(work_dir)
-        helper_main = loader.load(self.HELPER_NAME, ws)
+        helper_main = helper_loader(logging.CRITICAL).load(self.HELPER_NAME, ws)
+        # configuration fails because tumour ID is not available from sample_info.json
+        with self.assertRaises(DjerbaHelperError):
+            helper_main.configure(cp)
+        # now add sample_info.json so configuration can succeed
+        sample_info = os.path.join(test_dir, 'sample_info.json')
+        copy(sample_info, work_dir)
+        helper_main = helper_loader(logging.ERROR).load(self.HELPER_NAME, ws)
         config = helper_main.configure(cp)
         plugin_dir = os.path.dirname(os.path.dirname(os.path.realpath(__file__))) # go 2 directories up
         configured_enscon = config.get(self.HELPER_NAME, helper_main.ENSCON_KEY)

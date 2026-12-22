@@ -8,7 +8,7 @@ import djerba.util.constants as constants
 import djerba.util.ini_fields as ini
 import djerba.core.constants as core_constants
 from djerba.helpers.provenance_helper.helper import main as fpr_helper
-from djerba.helpers.base import helper_base
+from djerba.helpers.base import helper_base, DjerbaHelperError
 from djerba.util.environment import directory_finder
 from djerba.util.subprocess_runner import subprocess_runner
 
@@ -34,7 +34,6 @@ class main(helper_base):
     GENE_ID = 0
     TPM = 5
 
-    FPR_NAME = 'provenance_helper'
     WGTS = 'WGTS' # currently only used for WGTS
 
     VERSION = '1.1.0'
@@ -43,16 +42,18 @@ class main(helper_base):
         config = self.apply_defaults(config)
         wrapper = self.get_config_wrapper(config)
         data_dir = directory_finder(self.log_level, self.log_path).get_data_dir()
-        # get donor/project/tumour id and sample names from provenance helper JSON
-        sample_info = self.workspace.read_json(core_constants.DEFAULT_SAMPLE_INFO)
-        donor = sample_info[fpr_helper.ROOT_SAMPLE_NAME]
-        project = sample_info[fpr_helper.STUDY_TITLE]
-        sample_wg_n = sample_info[ini.SAMPLE_NAME_WG_N]
-        sample_wg_t = sample_info[ini.SAMPLE_NAME_WG_T]
-        sample_wt_t = sample_info[ini.SAMPLE_NAME_WT_T]
         if wrapper.my_param_is_null(core_constants.TUMOUR_ID):
-            tumour_id = sample_info[core_constants.TUMOUR_ID]
-            wrapper.set_my_param(core_constants.TUMOUR_ID, tumour_id)
+            if self.workspace.has_file(core_constants.DEFAULT_SAMPLE_INFO):
+                sample_info = self.workspace.read_json(core_constants.DEFAULT_SAMPLE_INFO)
+                tumour_id = sample_info[core_constants.TUMOUR_ID]
+                self.logger.debug('Tumour ID "{0}" from sample info file'.format(tumour_id))
+                wrapper.set_my_param(core_constants.TUMOUR_ID, tumour_id)
+            else:
+                msg = core_constants.TUMOUR_ID+" not found. Must be available from "+\
+                core_constants.DEFAULT_SAMPLE_INFO+" file, or else specified manually "+\
+                "in the INI config file."
+                self.logger.error(msg)
+                raise DjerbaHelperError(msg)
         self.update_wrapper_if_null(
             wrapper,
             'input_params.json',

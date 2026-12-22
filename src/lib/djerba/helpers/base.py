@@ -43,3 +43,7 @@ class helper_base(configurable, ABC):
     def set_priority_defaults(self, priority):
         for key in self.PRIORITY_KEYS:
             self.ini_defaults[key] = priority
+
+class DjerbaHelperError(Exception):
+    """General-purpose class for Djerba helper errors; can subclass if needed"""
+    pass
