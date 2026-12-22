@@ -112,6 +112,7 @@ class oncokb_annotator(logger):
             self.cache.annotate_cna(in_path, out_path, self.info_path)
         else:
             cmd = [
+                'python3 -W ignore::DeprecationWarning', # see GCGI-1777
                 'CnaAnnotator.py',
                 '-i', in_path,
                 '-o', out_path,
@@ -145,6 +146,7 @@ class oncokb_annotator(logger):
             msg = "Read {0} lines of fusion input, running Fusion annotator".format(total)
             self.logger.debug(msg)
             cmd = [
+                'python3 -W ignore::DeprecationWarning', # see GCGI-1777
                 'FusionAnnotator.py',
                 '-i', in_path,
                 '-o', out_path,
@@ -164,6 +166,7 @@ class oncokb_annotator(logger):
             self.cache.annotate_maf(in_path, out_path)
         else:
             cmd = [
+                'python3 -W ignore::DeprecationWarning', # see GCGI-1777
                 'MafAnnotator.py',
                 '-i', in_path,
                 '-o', out_path,
@@ -186,6 +189,7 @@ class oncokb_annotator(logger):
             self.cache.annotate_maf(in_path, out_path)
         else:
             cmd = [
+                'python3 -W ignore::DeprecationWarning', # see GCGI-1777
                 'MafAnnotator.py',
                 '-i', in_path,
                 '-o', out_path,
